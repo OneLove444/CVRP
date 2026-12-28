@@ -1,0 +1,38 @@
+[
+  {
+    "set": "E",
+    "n_instances": 12,
+    "avg_gap": 0.95,
+    "max_gap": 4.03,
+    "min_gap": 0.0,
+    "avg_time": 8.964,
+    "n_customers_avg": 57
+  },
+  {
+    "set": "F",
+    "n_instances": 3,
+    "avg_gap": 1.546,
+    "max_gap": 4.217,
+    "min_gap": 0.0,
+    "avg_time": 20.493,
+    "n_customers_avg": 83
+  },
+  {
+    "set": "M",
+    "n_instances": 5,
+    "avg_gap": 3.76,
+    "max_gap": 7.221,
+    "min_gap": 0.29,
+    "avg_time": 35.038,
+    "n_customers_avg": 154
+  },
+  {
+    "set": "P",
+    "n_instances": 24,
+    "avg_gap": 0.326,
+    "max_gap": 1.615,
+    "min_gap": 0.0,
+    "avg_time": 7.228,
+    "n_customers_avg": 47
+  }
+]

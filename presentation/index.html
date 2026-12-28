@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CVRP · ALNS — семинар</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background:#0f172a;
+    color:#e2e8f0;
+  }
+  .slide {
+    width:100vw; height:100vh;
+    padding:5vh 6vw;
+    display:flex; flex-direction:column;
+    position:relative;
+    overflow:hidden;
+  }
+  .slide::after {
+    content:attr(data-num);
+    position:absolute; right:1.5vw; bottom:1.5vh;
+    font-size:14px; color:#64748b;
+  }
+  h1 { font-size:3.2vh; color:#38bdf8; margin-bottom:2vh; letter-spacing:.3px; }
+  h2 { font-size:2.4vh; color:#f1f5f9; margin-bottom:1.5vh; }
+  p, li { font-size:1.9vh; line-height:1.5; color:#cbd5e1; }
+  ul { margin-left:2vw; }
+  .grid { display:grid; gap:2vh; }
+  .two { grid-template-columns:1fr 1fr; }
+  .three { grid-template-columns:1fr 1fr 1fr; }
+  .card {
+    background:#1e293b; border:1px solid #334155; border-radius:10px;
+    padding:1.6vh 1.2vw;
+  }
+  .card h3 { color:#38bdf8; font-size:1.9vh; margin-bottom:1vh; }
+  table { border-collapse:collapse; width:100%; font-size:1.7vh; }
+  th,td { border:1px solid #334155; padding:.8vh .6vw; text-align:center; }
+  th { background:#1e293b; color:#38bdf8; }
+  .accent { color:#4ade80; font-weight:600; }
+  .warn  { color:#fbbf24; font-weight:600; }
+  .badge {
+    display:inline-block; padding:.4vh 1vw; border-radius:20px;
+    background:#065f46; color:#a7f3d0; font-size:1.6vh; font-weight:600;
+  }
+  .center { text-align:center; }
+  .title-slide { justify-content:center; align-items:center; text-align:center; }
+  .title-slide h1 { font-size:5vh; }
+  .title-slide .sub { font-size:2.2vh; color:#94a3b8; margin-top:2vh; }
+  .metrics { display:flex; gap:1.5vw; justify-content:space-around; margin-top:3vh; }
+  .metric .num { font-size:4.5vh; color:#4ade80; font-weight:700; }
+  .metric .lbl { font-size:1.6vh; color:#94a3b8; }
+  img { max-width:100%; max-height:38vh; border-radius:8px; border:1px solid #334155; }
+  .figrow { display:flex; gap:1.5vw; align-items:center; justify-content:center; flex:1; }
+  .figrow img { max-width:46%; }
+  .mono { font-family:monospace; font-size:1.6vh; background:#0f172a; padding:.1vh .4vw; border-radius:4px; color:#93c5fd; }
+  a { color:#38bdf8; }
+</style>
+</head>
+<body>
+
+<!-- Слайд 1. Титул -->
+<section class="slide title-slide" data-num="1">
+  <div class="badge">Семинар · Метаэвристические алгоритмы</div>
+  <h1>Решение CVRP методом ALNS</h1>
+  <div class="sub">Адаптивный крупноокрестностный поиск для задачи маршрутизации транспорта с ограничением грузоподъёмности</div>
+  <div class="metrics">
+    <div class="metric"><div class="num">0.33–3.76%</div><div class="lbl">средний gap по наборам</div></div>
+    <div class="metric"><div class="num">44</div><div class="lbl">тестовых задачи (E, F, M, P)</div></div>
+    <div class="metric"><div class="num">&le;10%</div><div class="lbl">порог для оценки 8–10</div></div>
+  </div>
+  <p style="margin-top:4vh; font-size:1.6vh; color:#64748b;">Репозиторий: <span class="mono">github.com/&lt;user&gt;/school · seminar/</span></p>
+</section>
+
+<!-- Слайд 2. Постановка задачи -->
+<section class="slide" data-num="2">
+  <h1>Задача маршрутизации (CVRP)</h1>
+  <div class="grid two">
+    <div class="card">
+      <h3>Постановка</h3>
+      <ul>
+        <li><b>Депо</b> (склад) и <b>n клиентов</b> в точках на плоскости</li>
+        <li>У каждого клиента — <b>спрос</b> (вес груза)</li>
+        <li>Однородные <b>машины</b> с грузоподъёмностью <b>Q</b></li>
+        <li>Минимизировать суммарную длину всех маршрутов</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Ограничения</h3>
+      <ul>
+        <li>Каждый клиент обслуживается ровно один раз</li>
+        <li>Суммарный спрос на маршруте <b>&le; Q</b> (грузоподъёмность)</li>
+        <li>Маршрут начинается и заканчивается в депо</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card" style="margin-top:2vh;">
+    <h3>Почему метаэвристика?</h3>
+    <p>CVRP — <b>NP-трудная</b>: точный перебор невозможен уже при n&gt;50. Наборы E/F/M/P содержат задачи до <b>n≈200</b>. Поэтому применяют приближённые метаэвристики, дающие решение, близкое к оптимуму, за разумное время.</p>
+  </div>
+</section>
+
+<!-- Слайд 3. Алгоритм ALNS -->
+<section class="slide" data-num="3">
+  <h1>Алгоритм: Adaptive Large Neighborhood Search</h1>
+  <div class="grid three">
+    <div class="card">
+      <h3>1. Начало</h3>
+      <p>Эвристика Кларка–Райта (parallel savings): маршруты строятся из «экономий» s(i,j)=d(0,i)+d(0,j)−d(i,j) с учётом грузоподъёмности.</p>
+    </div>
+    <div class="card">
+      <h3>2. Разрушение</h3>
+      <p>Удаляем часть клиентов операторами:</p>
+      <ul>
+        <li><b>random</b> — случайно</li>
+        <li><b>worst</b> — самые «дорогие»</li>
+        <li><b>related (Shaw)</b> — похожие</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>3. Восстановление</h3>
+      <p>Вставляем клиентов обратно:</p>
+      <ul>
+        <li><b>greedy</b> — жадная вставка</li>
+        <li><b>regret-2 / regret-3</b> — «с сожалением»</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card" style="margin-top:2vh;">
+    <h3>Принятие и адаптация</h3>
+    <p><b>Имитация отжига:</b> худшее решение принимается с вероятностью exp(−Δ/T), температура T остывает. <b>Адаптация:</b> каждые 250 итераций веса операторов обновляются по их успешности (лучше работают — используются чаще).</p>
+  </div>
+  <div class="card" style="margin-top:2vh;">
+    <h3>Критерий остановки</h3>
+    <p>По времени (зависит от размерности): <b>n≤40 → 5 c, n≤100 → 15 c, n&gt;100 → 40 c</b>. Альтернативно — по числу итераций или по отсутствию улучшений.</p>
+  </div>
+</section>
+
+<!-- Слайд 4. Подбор параметров -->
+<section class="slide" data-num="4">
+  <h1>Подбор параметров</h1>
+  <p style="margin-bottom:2vh;">Перебор конфигураций на подмножестве задач (E, F) при фиксированном бюджете времени. Выбрана конфигурация с минимальным средним gap.</p>
+  <div class="card">
+    <table>
+      <tr><th>Параметр</th><th>Значение</th><th>Роль</th></tr>
+      <tr><td>remove_frac</td><td>0.3</td><td>доля удаляемых клиентов</td></tr>
+      <tr><td>segment_size</td><td>250</td><td>длина сегмента адаптации</td></tr>
+      <tr><td>t_start</td><td>100</td><td>начальная температура</td></tr>
+      <tr><td>t_cooling</td><td>0.9995</td><td>скорость охлаждения</td></tr>
+      <tr><td>reaction</td><td>0.1</td><td>скорость адаптации весов</td></tr>
+      <tr><td>scores (best/imp/acc)</td><td>33 / 9 / 5</td><td>баллы операторов</td></tr>
+    </table>
+  </div>
+  <p style="margin-top:2vh; font-size:1.7vh; color:#94a3b8;">Конфигурации: <b>base</b>, <b>aggr</b> (больше удалений, выше T), <b>slow_cool</b> (медленное остывание), <b>low_temp</b>. По результатам выбрана <b>base</b>.</p>
+</section>
+
+<!-- Слайд 5. Результаты -->
+<section class="slide" data-num="5">
+  <h1>Результаты: отклонение от оптимума (gap)</h1>
+  <div class="card" style="margin-bottom:2vh;">
+    <table>
+      <tr><th>Набор</th><th>Задач</th><th>Сред. n</th><th>Сред. gap</th><th>Макс. gap</th><th>Сред. время</th></tr>
+      <tr><td><b>E</b></td><td>12</td><td>57</td><td class="accent">0.95%</td><td>4.03%</td><td>9.0 c</td></tr>
+      <tr><td><b>F</b></td><td>3</td><td>83</td><td class="accent">1.55%</td><td>4.22%</td><td>20.5 c</td></tr>
+      <tr><td><b>M</b></td><td>5</td><td>154</td><td class="accent">3.76%</td><td class="warn">7.22%</td><td>35.0 c</td></tr>
+      <tr><td><b>P</b></td><td>24</td><td>47</td><td class="accent">0.33%</td><td>1.61%</td><td>7.2 c</td></tr>
+    </table>
+  </div>
+  <div class="figrow">
+    <img src="../data/results/figures/summary_by_set.png" alt="Средний gap по наборам">
+    <img src="../data/results/figures/gap_vs_n.png" alt="gap vs размерность">
+  </div>
+</section>
+
+<!-- Слайд 6. Выводы -->
+<section class="slide" data-num="6">
+  <h1>Выводы</h1>
+  <div class="grid two">
+    <div class="card">
+      <h3>Зависимость от размерности</h3>
+      <p>Чем больше клиентов, тем выше gap и больше времени:</p>
+      <ul>
+        <li>n ≤ 50: точный оптимум (gap ≈ 0%)</li>
+        <li>n ~ 75–100: gap ≈ 0.5–4%</li>
+        <li>n ~ 150–200: gap ≈ 3–7%</li>
+      </ul>
+      <img src="../data/results/figures/gap_by_size.png" alt="gap по размерности" style="max-height:22vh; margin-top:1vh;">
+    </div>
+    <div class="card">
+      <h3>Зависимость от типа задачи</h3>
+      <p>Наборы <b>P</b> и <b>E</b> решаются проще (геометрия удобнее, меньше машин) — gap до 1%. Набор <b>M</b> (крупные, до n=200) — самый сложный.</p>
+      <p style="margin-top:1vh;"><b>Оценка:</b> средний gap по всем наборам <span class="accent">≤ 3.76%</span> — укладывается в порог <b>&le;10%</b> (оценка 8–10).</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:2vh;">
+    <h3>Направления улучшения</h3>
+    <p>Локальный поиск (2-opt / Or-opt), лучший старт, гибридизация с гранулярным поиском для крупных задач n&gt;200.</p>
+  </div>
+</section>
+
+</body>
+</html>
